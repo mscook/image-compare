@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 import math
 
@@ -6,7 +6,7 @@ from PIL import Image
 import Levenshtein
 
 
-class BWImageCompare(object):
+class BWImageCompare:
     """Compares two images (b/w)."""
 
     _pixel = 255
@@ -21,8 +21,9 @@ class BWImageCompare(object):
         newy = min(sizea[1], sizeb[1], maxsize)
 
         # Rescale to a common size:
-        imga = imga.resize((newx, newy), Image.BICUBIC)
-        imgb = imgb.resize((newx, newy), Image.BICUBIC)
+        resample = getattr(Image, 'Resampling', Image).BICUBIC
+        imga = imga.resize((newx, newy), resample)
+        imgb = imgb.resize((newx, newy), resample)
 
         if not self._colour:
             # Store the images in B/W Int format
@@ -40,8 +41,8 @@ class BWImageCompare(object):
 
         x, y = img.size
 
-        for i in xrange(x):
-            for j in xrange(y):
+        for i in range(x):
+            for j in range(y):
                 yield img.getpixel((i, j))
 
     @property
@@ -67,7 +68,7 @@ class BWImageCompare(object):
         """Return the mean square error between the two images."""
 
         if not hasattr(self, '_mse'):
-            tmp = sum((a-b)**2 for a, b in zip(self.imga_int, self.imgb_int))
+            tmp = sum((a - b) ** 2 for a, b in zip(self.imga_int, self.imgb_int))
             self._mse = float(tmp) / self.x / self.y
 
         return self._mse
@@ -116,26 +117,26 @@ class ImageCompare(BWImageCompare):
 
         x, y = img.size
 
-        for i in xrange(x):
-            for j in xrange(y):
+        for i in range(x):
+            for j in range(y):
                 pixel = img.getpixel((i, j))
-                yield pixel[0] | (pixel[1]<<8) | (pixel[2]<<16)
+                yield pixel[0] | (pixel[1] << 8) | (pixel[2] << 16)
 
     @property
     def levenshtein(self):
         """Calculate the Levenshtein distance."""
 
         if not hasattr(self, '_lv'):
-            stra_r = ''.join((chr(x>>16) for x in self.imga_int))
-            strb_r = ''.join((chr(x>>16) for x in self.imgb_int))
+            stra_r = ''.join((chr(x >> 16) for x in self.imga_int))
+            strb_r = ''.join((chr(x >> 16) for x in self.imgb_int))
             lv_r = Levenshtein.distance(stra_r, strb_r)
 
-            stra_g = ''.join((chr((x>>8)&0xff) for x in self.imga_int))
-            strb_g = ''.join((chr((x>>8)&0xff) for x in self.imgb_int))
+            stra_g = ''.join((chr((x >> 8) & 0xff) for x in self.imga_int))
+            strb_g = ''.join((chr((x >> 8) & 0xff) for x in self.imgb_int))
             lv_g = Levenshtein.distance(stra_g, strb_g)
 
-            stra_b = ''.join((chr(x&0xff) for x in self.imga_int))
-            strb_b = ''.join((chr(x&0xff) for x in self.imgb_int))
+            stra_b = ''.join((chr(x & 0xff) for x in self.imga_int))
+            strb_b = ''.join((chr(x & 0xff) for x in self.imgb_int))
             lv_b = Levenshtein.distance(stra_b, strb_b)
 
             self._lv = (lv_r + lv_g + lv_b) / 3. / self.x / self.y
@@ -143,7 +144,7 @@ class ImageCompare(BWImageCompare):
         return self._lv
 
 
-class FuzzyImageCompare(object):
+class FuzzyImageCompare:
     """Compares two images based on the previous comparison values."""
 
     def __init__(self, imga, imgb, lb=1, tol=15):
@@ -175,22 +176,22 @@ class FuzzyImageCompare(object):
             cmp = ImageCompare(self._imga, self._imgb, i)
 
             diff = diffs['levenshtein']
-            if len(diff) >= lb+2 and \
-                abs(diff[-1] - diff[-lb-1]) <= abs(diff[-lb-1] - diff[-lb-2]):
+            if len(diff) >= lb + 2 and \
+                abs(diff[-1] - diff[-lb - 1]) <= abs(diff[-lb - 1] - diff[-lb - 2]):
                 stop['levenshtein'] = True
             else:
                 diff.append(cmp.levenshtein)
 
             diff = diffs['nrmsd']
-            if len(diff) >= lb+2 and \
-                abs(diff[-1] - diff[-lb-1]) <= abs(diff[-lb-1] - diff[-lb-2]):
+            if len(diff) >= lb + 2 and \
+                abs(diff[-1] - diff[-lb - 1]) <= abs(diff[-lb - 1] - diff[-lb - 2]):
                 stop['nrmsd'] = True
             else:
                 diff.append(cmp.nrmsd)
 
             diff = diffs['psnr']
-            if len(diff) >= lb+2 and \
-                abs(diff[-1] - diff[-lb-1]) <= abs(diff[-lb-1] - diff[-lb-2]):
+            if len(diff) >= lb + 2 and \
+                abs(diff[-1] - diff[-lb - 1]) <= abs(diff[-lb - 1] - diff[-lb - 2]):
                 stop['psnr'] = True
             else:
                 try:
@@ -223,13 +224,13 @@ if __name__ == '__main__':
     import sys
 
     if len(sys.argv) < 3:
-        print 'usage: %s image-file-1.jpg image-file-2.jpg ...' % sys.argv[0]
+        print('usage: %s image-file-1.jpg image-file-2.jpg ...' % sys.argv[0])
         sys.exit()
 
     tot = len(sys.argv) - 1
-    tot = (tot ** 2 - tot) / 2
+    tot = (tot ** 2 - tot) // 2
 
-    print 'Comparing %d images:' % tot
+    print('Comparing %d images:' % tot)
 
     images = {}
     for img in sys.argv[1:]:
@@ -241,18 +242,18 @@ if __name__ == '__main__':
             if namea == nameb or (nameb, namea) in results:
                 continue
 
-            print ' * %2d / %2d:' % (i, tot),
-            print namea, nameb, '...',
+            print(' * %2d / %2d:' % (i, tot), end=' ')
+            print(namea, nameb, '...', end=' ')
 
             cmp = FuzzyImageCompare(imga, imgb)
             sim = cmp.similarity()
             results[(namea, nameb)] = sim
 
-            print '%.2f %%' % sim
+            print('%.2f %%' % sim)
 
             i += 1
 
     res = max(results.values())
-    imgs = [k for k, v in results.iteritems() if v == res][0]
+    imgs = [k for k, v in results.items() if v == res][0]
 
-    print 'Most similar images: %s %s (%.2f %%)' % (imgs[0], imgs[1], res)
+    print('Most similar images: %s %s (%.2f %%)' % (imgs[0], imgs[1], res))
